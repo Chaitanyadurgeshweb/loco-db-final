@@ -1,5 +1,6 @@
 import Link from "next/link"; import { notFound } from "next/navigation"; import { db } from "@/lib/db";
-import PageHeader from "@/components/PageHeader"; import { VerificationBadge } from "@/components/Badge"; import { na, formatDate } from "@/lib/format";
+import PageHeader from "@/components/PageHeader"; import RestrictedInfo from "@/components/RestrictedInfo"; import { VerificationBadge } from "@/components/Badge"; import { na, formatDate } from "@/lib/format";
+export const revalidate = 300; // public page cached for 5 minutes; staff-only data loads separately in <RestrictedInfo>
 export async function generateMetadata({ params }: { params: { number: string } }) { return { title: `Loco ${params.number}` }; }
 export default async function Loco({ params }: { params: { number: string } }) {
   if (!/^\d{5}$/.test(params.number)) notFound();
@@ -21,5 +22,6 @@ export default async function Loco({ params }: { params: { number: string } }) {
         <tr><th scope="row">Kavach make</th><td>{na(x.kavach_make)}</td></tr><tr><th scope="row">Service status</th><td>{na(x.service_status)}</td></tr></tbody></table></section>
       <section aria-labelledby="h-ver"><h2 id="h-ver">Verification</h2><table className="kv-table"><tbody>
         <tr><th scope="row">Status</th><td><VerificationBadge status={x.verification} /></td></tr><tr><th scope="row">Last verified</th><td>{formatDate(x.last_verified)}</td></tr></tbody></table></section></div>
+    <RestrictedInfo number={x.number} />
     <p className="notice mt-6">Allocation as listed in the supplied records; may be out of date. This is an informational record, not an operational source. <Link href="/about#limitations">Read the limitations</Link>.</p></>;
 }
