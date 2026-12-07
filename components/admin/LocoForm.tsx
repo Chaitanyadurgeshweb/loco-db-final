@@ -2,7 +2,7 @@
 import Link from "next/link"; import { useFormState } from "react-dom";
 import type { FormState } from "@/lib/loco-schema"; import { VERIFICATION } from "@/lib/loco-schema"; import { VERIFICATION_LABEL } from "@/lib/format"; import SubmitButton from "./SubmitButton";
 type Opt = { id: number; code: string; name?: string | null };
-export type FormOptions = { classes: Opt[]; sheds: Opt[]; zones: Opt[]; manufacturers: Opt[] };
+export type FormOptions = { classes: Opt[]; sheds: Opt[]; zones: Opt[]; manufacturers: Opt[]; biuOptions: string[]; hardwareOptions: string[] };
 export default function LocoForm({ mode, action, options, initial }: { mode: "create" | "edit"; action: (s: FormState, f: FormData) => Promise<FormState>; options: FormOptions; initial: Record<string, string> }) {
   const [s, formAction] = useFormState<FormState, FormData>(action, { status: "idle" });
   const v = (k: string) => s.values?.[k] ?? initial[k] ?? "";
@@ -25,6 +25,10 @@ export default function LocoForm({ mode, action, options, initial }: { mode: "cr
     <fieldset className="grid sm:grid-cols-2 gap-4"><legend className="text-base font-semibold text-slate-100 mb-2">Equipment and status</legend>
       <div><label htmlFor="kavach_make" className="label">Kavach make</label><input id="kavach_make" name="kavach_make" maxLength={100} defaultValue={v("kavach_make")} className="input" {...aria("kavach_make")} />{err("kavach_make")}</div>
       <div><label htmlFor="service_status" className="label">Service status</label><input id="service_status" name="service_status" maxLength={100} defaultValue={v("service_status")} className="input" {...aria("service_status")} />{err("service_status")}</div></fieldset>
+    <fieldset className="grid sm:grid-cols-2 gap-4"><legend className="text-base font-semibold text-slate-100 mb-2">Restricted equipment details <span className="badge badge-source_listed ml-2">Staff only</span></legend>
+      <div><label htmlFor="biu" className="label">BIU</label><select id="biu" name="biu" defaultValue={v("biu")} className="input" {...aria("biu")}><option value="">None / unknown</option>{options.biuOptions.map(o => <option key={o} value={o}>{o}</option>)}</select>{err("biu")}</div>
+      <div><label htmlFor="hardware" className="label">Hardware</label><select id="hardware" name="hardware" defaultValue={v("hardware")} className="input" {...aria("hardware")}><option value="">None / unknown</option>{options.hardwareOptions.map(o => <option key={o} value={o}>{o}</option>)}</select>{err("hardware")}</div>
+      <p className="hint sm:col-span-2">Only signed-in Administrators and Master Admins can see these. Changes go to the Master Admin for approval, like every other field.</p></fieldset>
     <fieldset className="grid sm:grid-cols-2 gap-4"><legend className="text-base font-semibold text-slate-100 mb-2">Verification</legend>
       <div><label htmlFor="verification" className="label">Verification status <span aria-hidden="true">*</span></label>
         <select id="verification" name="verification" defaultValue={v("verification") || "unverified"} required className="input" {...aria("verification")}>{VERIFICATION.map(x => <option key={x} value={x}>{VERIFICATION_LABEL[x]}</option>)}</select>{err("verification")}</div>

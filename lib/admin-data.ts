@@ -24,9 +24,11 @@ export async function adminSearch(sb: SupabaseClient, f: AdminFilters) {
 }
 
 export async function formOptions(sb: SupabaseClient) {
-  const [c, s, z, m] = await Promise.all([
+  const [c, s, z, m, bo, ho] = await Promise.all([
     sb.from("loco_classes").select("id,code").order("code"), sb.from("sheds").select("id,code,name").order("code"),
-    sb.from("zones").select("id,code,name").order("code"), sb.from("manufacturers").select("id,code,name").order("code")]);
+    sb.from("zones").select("id,code,name").order("code"), sb.from("manufacturers").select("id,code,name").order("code"),
+    sb.from("biu_options").select("value").order("value"), sb.from("hardware_options").select("value").order("value")]);
   return { classes: (c.data ?? []) as { id: number; code: string }[], sheds: (s.data ?? []) as { id: number; code: string; name: string }[],
-    zones: (z.data ?? []) as { id: number; code: string; name: string }[], manufacturers: (m.data ?? []) as { id: number; code: string; name: string | null }[] };
+    zones: (z.data ?? []) as { id: number; code: string; name: string }[], manufacturers: (m.data ?? []) as { id: number; code: string; name: string | null }[],
+    biuOptions: ((bo.data ?? []) as { value: string }[]).map(x => x.value), hardwareOptions: ((ho.data ?? []) as { value: string }[]).map(x => x.value) };
 }

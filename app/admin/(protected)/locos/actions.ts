@@ -10,7 +10,7 @@ function toSnapshot(v: LocoInput, o: Opts, withArchived: boolean): Snapshot | nu
   const code = (list: { id: number; code: string }[], id: number | null) => (id === null ? null : list.find(x => x.id === id)?.code ?? undefined);
   const cls = code(o.classes, v.class_id), shed = code(o.sheds, v.shed_id), zone = code(o.zones, v.zone_id), mfr = code(o.manufacturers, v.manufacturer_id);
   if (!cls || !shed || !zone || mfr === undefined) return null;
-  const s: Snapshot = { class: cls, shed, zone, manufacturer: mfr, kavach_make: norm(v.kavach_make), service_status: norm(v.service_status), verification: v.verification, last_verified: norm(v.last_verified) };
+  const s: Snapshot = { class: cls, shed, zone, manufacturer: mfr, kavach_make: norm(v.kavach_make), service_status: norm(v.service_status), verification: v.verification, last_verified: norm(v.last_verified), biu: norm(v.biu), hardware: norm(v.hardware) };
   if (withArchived) s.archived = v.archived;
   return s;
 }

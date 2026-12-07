@@ -11,7 +11,7 @@ export default async function ListedLocos({ base, filters }: { base: string; fil
   if (staff) {
     const { data } = await staff.supabase.from("locomotives").select("number,loco_private(biu,hardware)").in("number", rows.map(r => r.number));
     priv = {};
-    for (const d of (data ?? []) as any[]) priv[d.number] = { biu: d.loco_private?.biu ?? null, hardware: d.loco_private?.hardware ?? null };
+    for (const d of (data ?? []) as any[]) { const lp = Array.isArray(d.loco_private) ? d.loco_private[0] : d.loco_private; priv[d.number] = { biu: lp?.biu ?? null, hardware: lp?.hardware ?? null }; }
   }
 
   return <><Pager base={base} params={rest as Record<string,string|undefined>} page={page} total={total} /><LocoTable rows={rows} priv={priv} /></>;
