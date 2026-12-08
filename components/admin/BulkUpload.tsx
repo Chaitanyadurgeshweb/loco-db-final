@@ -11,7 +11,7 @@ export default function BulkUpload() {
   const canSubmit = !!data && data.counts.items > 0 && reason.trim().length >= 5 && !pending;
   return <div className="space-y-6">
     <section className="border border-gray-200 rounded p-4 space-y-3 max-w-2xl"><h2 className="!mt-0 !border-0">1. Choose a file</h2>
-      <div><label htmlFor="file" className="label">Excel file (.xlsx or .xls, up to 4 MB and 5,000 rows)</label>
+      <div><label htmlFor="file" className="label">Excel file (.xlsx or .xls, up to 4 MB and 10,000 rows)</label>
         <input id="file" type="file" accept=".xlsx,.xls" className="input" onChange={e => { setFile(e.target.files?.[0] ?? null); setData(null); setMsg(null); }} /></div>
       <button className="btn btn-primary" disabled={!file || pending} onClick={analyse}>{pending && !data ? "Checking…" : "Check file"}</button></section>
     {msg && <p role={msg.kind === "error" ? "alert" : "status"} className={`notice ${msg.kind === "error" ? "notice-error" : "notice-ok"} max-w-2xl`}>{msg.text}</p>}

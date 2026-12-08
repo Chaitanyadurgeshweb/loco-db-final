@@ -6,7 +6,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 
 /** BIU and hardware for one locomotive. Staff only; everyone else gets 401 and no data. */
 export async function GET(_req: Request, { params }: { params: { number: string } }) {
-  if (!/^\d{5}$/.test(params.number)) return NextResponse.json({ error: "Invalid number" }, { status: 400, headers: NO_STORE });
+  if (!/^\d{3,8}$/.test(params.number)) return NextResponse.json({ error: "Invalid number" }, { status: 400, headers: NO_STORE });
 
   const staff = await getStaff();
   if (!staff) return NextResponse.json({ staff: false }, { status: 401, headers: NO_STORE });

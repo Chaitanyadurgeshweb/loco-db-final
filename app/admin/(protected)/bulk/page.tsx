@@ -1,5 +1,6 @@
 import Link from "next/link"; import { requireAdmin } from "@/lib/auth"; import PageHeader from "@/components/PageHeader"; import BulkUpload from "@/components/admin/BulkUpload";
 export const metadata = { title: "Bulk data upload" };
+export const maxDuration = 60;   // large files take a while to check
 export default async function BulkPage() {
   await requireAdmin();
   return <><PageHeader title="Bulk data upload" crumbs={[{ label: "Admin", href: "/admin" }, { label: "Bulk data upload" }]}>

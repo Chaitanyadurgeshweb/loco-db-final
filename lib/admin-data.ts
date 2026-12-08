@@ -1,22 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PAGE_SIZE } from "@/lib/db";
+import { PAGE_SIZE } from "@/lib/db"; import { numberPrefixFilter } from "@/lib/number-search";
 
 export type AdminFilters = { q?: string; cls?: string; zone?: string; shed?: string; mfr?: string; state?: "active" | "archived"; page?: number };
 export type AdminRow = { number: number; archived: boolean; verification: string; updated_at: string;
-  loco_classes: { code: string }; sheds: { code: string }; zones: { code: string }; manufacturers: { code: string } | null };
+  loco_classes: { code: string } | null; sheds: { code: string } | null; zones: { code: string } | null; manufacturers: { code: string } | null };
 
 /** Server-side filtering + pagination, run as the signed-in admin (RLS lets admins see archived rows). */
 export async function adminSearch(sb: SupabaseClient, f: AdminFilters) {
   const mfrJoin = f.mfr ? "manufacturers!inner(code)" : "manufacturers(code)";
   let q = sb.from("locomotives").select(
-    `number,archived,verification,updated_at,loco_classes!inner(code),sheds!inner(code),zones!inner(code),${mfrJoin}`, { count: "exact" });
+    `number,archived,verification,updated_at,loco_classes${f.cls ? "!inner" : ""}(code),sheds${f.shed ? "!inner" : ""}(code),zones${f.zone ? "!inner" : ""}(code),${mfrJoin}`, { count: "exact" });
   if (f.cls) q = q.eq("loco_classes.code", f.cls);
   if (f.shed) q = q.eq("sheds.code", f.shed);
   if (f.zone) q = q.eq("zones.code", f.zone);
   if (f.mfr) q = q.eq("manufacturers.code", f.mfr);
   if (f.state) q = q.eq("archived", f.state === "archived");
   const digits = f.q?.replace(/\D/g, "");
-  if (digits && /^\d{1,5}$/.test(digits)) { const p = 10 ** (5 - digits.length), lo = Number(digits) * p; q = q.gte("number", Math.max(lo, 10000)).lt("number", lo + p); }
+  const nf = numberPrefixFilter(digits); if (nf) q = q.or(nf);
   const page = Math.max(1, f.page ?? 1), from = (page - 1) * PAGE_SIZE;
   const { data, count, error } = await q.order("number").range(from, from + PAGE_SIZE - 1);
   if (error) return { rows: [] as AdminRow[], total: 0, page, error: error.message };

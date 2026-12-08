@@ -13,7 +13,7 @@ export default async function MasterDashboard({ searchParams }: { searchParams: 
   const count = (f?: (q: any) => any) => { const q = sb.from("change_requests").select("id", { count: "exact", head: true }); return (f ? f(q) : q).then((r: any) => r.count as number | null); };
   let list = sb.from("change_requests").select("id,request_type,status,submitted_by_email,submitted_at,locomotive_numbers", { count: "exact" });
   if (status) list = list.eq("status", status); if (type) list = list.eq("request_type", type);
-  if (digits) list = /^\d{5}$/.test(digits) && Number(digits) >= 10000 ? list.or(`id.eq.${Number(digits)},locomotive_numbers.cs.{${Number(digits)}}`) : list.eq("id", Number(digits));
+  if (digits) list = /^\d{3,8}$/.test(digits) && Number(digits) >= 100 ? list.or(`id.eq.${Number(digits)},locomotive_numbers.cs.{${Number(digits)}}`) : list.eq("id", Number(digits));
   const [total, approved, pending, declined, adds, edits, bulks, res] = await Promise.all([count(), count(q => q.eq("status", "approved")), count(q => q.eq("status", "pending")), count(q => q.eq("status", "declined")),
     count(q => q.eq("request_type", "add")), count(q => q.eq("request_type", "edit")), count(q => q.eq("request_type", "bulk_upload")),
     list.order("submitted_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1)]);

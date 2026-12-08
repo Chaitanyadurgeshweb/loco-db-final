@@ -8,8 +8,8 @@ export const TEMPLATE_HEADERS = ["Locomotive number", "Class", "Manufacturer / b
 const COLS: Record<string, FieldKey | "number"> = { locomotivenumber: "number", number: "number", class: "class", manufacturerbuilder: "manufacturer", manufacturer: "manufacturer", builder: "manufacturer",
   shed: "shed", zone: "zone", kavachmake: "kavach_make", servicestatus: "service_status", verificationstatus: "verification", lastverified: "last_verified", biu: "biu", hardware: "hardware", hwversion: "hardware", hw: "hardware" };
 /** Fields that may be filled on an EXISTING locomotive (the others are mandatory in the database, so they are never "missing"). */
-const FILLABLE: FieldKey[] = ["manufacturer", "kavach_make", "service_status", "last_verified", "biu", "hardware"];
-export const MAX_ROWS = 5000, MAX_BYTES = 4 * 1024 * 1024;
+const FILLABLE: FieldKey[] = ["class", "shed", "zone", "manufacturer", "kavach_make", "service_status", "last_verified", "biu", "hardware"];
+export const MAX_ROWS = 10000, MAX_BYTES = 4 * 1024 * 1024;
 
 export type RowIssue = { row: number; number?: string; message: string };
 export type Ignored = { row: number; number: number; field: FieldKey; existing: string; uploaded: string };
@@ -47,7 +47,7 @@ export async function analyse(sb: SupabaseClient, buf: ArrayBuffer): Promise<Ana
   if (rows.length - 1 > MAX_ROWS) return { ok: false, message: `The file has more than ${MAX_ROWS.toLocaleString()} rows. Split it into smaller files.` };
   const col: Partial<Record<FieldKey | "number", number>> = {};
   (rows[0] as unknown[]).forEach((h, i) => { const k = COLS[key(h)]; if (k && col[k] === undefined) col[k] = i; });
-  const missing = (["number", "class", "shed", "zone"] as const).filter(k => col[k] === undefined);
+  const missing = (["number"] as const).filter(k => col[k] === undefined);
   if (missing.length) return { ok: false, message: `The header row does not match the template. Missing column(s): ${missing.join(", ")}. Download the template and use its column names.` };
 
   const [c, s, z, m, bo, ho] = await Promise.all([sb.from("loco_classes").select("id,code"), sb.from("sheds").select("id,code,name"), sb.from("zones").select("id,code,name"), sb.from("manufacturers").select("id,code,name"),
@@ -63,7 +63,7 @@ export async function analyse(sb: SupabaseClient, buf: ArrayBuffer): Promise<Ana
     const row = idx + 2, cell = (k: FieldKey | "number") => (col[k] === undefined ? null : (r as unknown[])[col[k]!]);
     const rawNum = cell("number"), numStr = typeof rawNum === "number" ? String(Math.trunc(rawNum)) : String(rawNum ?? "").trim();
     const errs: string[] = [];
-    if (!/^\d{5}$/.test(numStr) || Number(numStr) < 10000) { issues.push({ row, number: numStr || undefined, message: "Locomotive number must be 5 digits (10000–99999)." }); return; }
+    if (!/^\d{3,8}$/.test(numStr) || Number(numStr) < 100) { issues.push({ row, number: numStr || undefined, message: "Locomotive number must be 3 to 8 digits (100–99999999)." }); return; }
     const number = Number(numStr);
     if (seen.has(number)) { duplicates++; issues.push({ row, number: numStr, message: "Duplicate of an earlier row in this file; ignored." }); return; }
     seen.add(number);
@@ -90,8 +90,7 @@ export async function analyse(sb: SupabaseClient, buf: ArrayBuffer): Promise<Ana
   for (const p of parsed) {
     const cur = live.get(p.number);
     if (!cur) {
-      const miss = (["class", "shed", "zone"] as const).filter(k => !p.vals[k]);
-      if (miss.length) { issues.push({ row: p.row, number: String(p.number), message: `New locomotive is missing required value(s): ${miss.join(", ")}.` }); continue; }
+      if (!Object.keys(p.vals).some(k => k !== "verification")) { issues.push({ row: p.row, number: String(p.number), message: "A new locomotive needs at least one detail besides its number." }); continue; }
       newRecs++; items.push({ number: p.number, action: "add", after: { ...p.vals, verification: p.vals.verification ?? "unverified" } }); continue;
     }
     existing++;
@@ -113,10 +112,10 @@ export function buildTemplate(opts?: { biu: string[]; hardware: string[] }): Uin
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[...TEMPLATE_HEADERS]]), "Locomotives");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Column", "Rules"],
-    ["Locomotive number", "Required. 5 digits, 10000–99999."], ["Class", "Required for new locomotives. Class code, e.g. WAG7."], ["Manufacturer / builder", "Optional. Code, e.g. CLW."],
-    ["Shed", "Required for new locomotives. Shed code (or exact name)."], ["Zone", "Required for new locomotives. Zone code (or exact name)."], ["Kavach make", "Optional, up to 100 characters."],
+    ["Locomotive number", "Required. 3 to 8 digits (100–99999999). A new locomotive also needs at least one other value on its row."], ["Class", "Optional. Class code, e.g. WAG7."], ["Manufacturer / builder", "Optional. Code, e.g. CLW."],
+    ["Shed", "Optional. Shed code (or exact name)."], ["Zone", "Optional. Zone code (or exact name)."], ["Kavach make", "Optional, up to 100 characters."],
     ["Service status", "Optional, up to 100 characters."], ["Verification status", "Optional: Unverified, Source listed, Verified or Disputed. New records default to Unverified."],
     ["Last verified", "Optional. YYYY-MM-DD or DD-MM-YYYY, not in the future."],
-    ["BIU", `Optional. One of: ${opts?.biu.join(", ") || "the allowed list"}. Staff only; never shown publicly.`], ["Hardware", `Optional. One of: ${opts?.hardware.join(", ") || "the allowed list"}. Staff only; never shown publicly. A dash means unknown.`], ["", ""], ["Existing locomotives", "Only empty fields (manufacturer, Kavach make, service status, last verified, BIU, hardware) are filled. Populated values are never overwritten."]]), "Instructions");
+    ["BIU", `Optional. One of: ${opts?.biu.join(", ") || "the allowed list"}. Staff only; never shown publicly.`], ["Hardware", `Optional. One of: ${opts?.hardware.join(", ") || "the allowed list"}. Staff only; never shown publicly. A dash means unknown.`], ["", ""], ["Existing locomotives", "Only empty fields (class, shed, zone, manufacturer, Kavach make, service status, last verified, BIU, hardware) are filled. Populated values are never overwritten."]]), "Instructions");
   return new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
 }

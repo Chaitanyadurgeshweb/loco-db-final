@@ -3,7 +3,7 @@ import PageHeader from "@/components/PageHeader"; import RestrictedInfo from "@/
 export const revalidate = 300; // public page cached for 5 minutes; staff-only data loads separately in <RestrictedInfo>
 export async function generateMetadata({ params }: { params: { number: string } }) { return { title: `Loco ${params.number}` }; }
 export default async function Loco({ params }: { params: { number: string } }) {
-  if (!/^\d{5}$/.test(params.number)) notFound();
+  if (!/^\d{3,8}$/.test(params.number)) notFound();
   const { data: l } = await db.from("locomotives").select("number,kavach_make,service_status,verification,last_verified,loco_classes(code,slug),sheds(code,name,location),zones(code,name),manufacturers(code)").eq("number", Number(params.number)).maybeSingle();
   if (!l) notFound();
   const x = l as any;

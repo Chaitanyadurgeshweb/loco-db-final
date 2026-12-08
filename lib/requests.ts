@@ -33,10 +33,14 @@ const one = (x: any) => (Array.isArray(x) ? x[0] : x); // a to-one embed may arr
 /** Current live values (as codes) for the given locomotive numbers. Runs as the signed-in user, so RLS decides what is visible. */
 export async function fetchSnapshots(sb: SupabaseClient, numbers: number[]): Promise<Map<number, Snapshot>> {
   const out = new Map<number, Snapshot>();
-  for (let i = 0; i < numbers.length; i += 200) {
-    const { data, error } = await sb.from("locomotives").select(SELECT).in("number", numbers.slice(i, i + 200));
-    if (error) throw new Error("Could not read locomotive records");
-    for (const r of (data ?? []) as any[]) out.set(r.number, { class: r.loco_classes?.code ?? null, shed: r.sheds?.code ?? null, zone: r.zones?.code ?? null,
+  const chunks: number[][] = []; for (let i = 0; i < numbers.length; i += 200) chunks.push(numbers.slice(i, i + 200));
+  const results: any[][] = [];
+  for (let i = 0; i < chunks.length; i += 8) {   // 8 chunks at a time: large uploads are checked much faster
+    const batch = await Promise.all(chunks.slice(i, i + 8).map(c => sb.from("locomotives").select(SELECT).in("number", c)));
+    for (const { data, error } of batch) { if (error) throw new Error("Could not read locomotive records"); results.push((data ?? []) as any[]); }
+  }
+  for (const data of results) {
+    for (const r of data as any[]) out.set(r.number, { class: r.loco_classes?.code ?? null, shed: r.sheds?.code ?? null, zone: r.zones?.code ?? null,
       manufacturer: r.manufacturers?.code ?? null, kavach_make: r.kavach_make ?? null, service_status: r.service_status ?? null,
       verification: r.verification ?? null, last_verified: r.last_verified ?? null, archived: !!r.archived, biu: one(r.loco_private)?.biu ?? null, hardware: one(r.loco_private)?.hardware ?? null });
   }

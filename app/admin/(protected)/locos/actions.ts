@@ -9,7 +9,7 @@ type Opts = Awaited<ReturnType<typeof formOptions>>;
 function toSnapshot(v: LocoInput, o: Opts, withArchived: boolean): Snapshot | null {
   const code = (list: { id: number; code: string }[], id: number | null) => (id === null ? null : list.find(x => x.id === id)?.code ?? undefined);
   const cls = code(o.classes, v.class_id), shed = code(o.sheds, v.shed_id), zone = code(o.zones, v.zone_id), mfr = code(o.manufacturers, v.manufacturer_id);
-  if (!cls || !shed || !zone || mfr === undefined) return null;
+  if (cls === undefined || shed === undefined || zone === undefined || mfr === undefined) return null;   // undefined = id not found; null = left blank
   const s: Snapshot = { class: cls, shed, zone, manufacturer: mfr, kavach_make: norm(v.kavach_make), service_status: norm(v.service_status), verification: v.verification, last_verified: norm(v.last_verified), biu: norm(v.biu), hardware: norm(v.hardware) };
   if (withArchived) s.archived = v.archived;
   return s;
@@ -19,8 +19,8 @@ const sent = (id: number, values: Record<string, string>): FormState => ({ statu
 
 export async function createLoco(_prev: FormState, fd: FormData): Promise<FormState> {
   const admin = await getAdmin(); if (!admin) return DENIED;
-  const p = parseLocoForm(fd);
-  if (!p.ok) return { status: "error", message: "Please correct the highlighted fields.", fieldErrors: p.fieldErrors, values: p.values };
+  const p = parseLocoForm(fd, true);
+  if (!p.ok) return { status: "error", message: p.fieldErrors.detail ?? "Please correct the highlighted fields.", fieldErrors: p.fieldErrors, values: p.values };
   const snap = toSnapshot(p.value, await formOptions(admin.supabase), false); if (!snap) return { ...BAD_REF, values: p.values };
   const { count, error: e1 } = await admin.supabase.from("locomotives").select("number", { count: "exact", head: true }).eq("number", p.number);
   if (e1) return { status: "error", message: "Could not check the database. Please try again.", values: p.values };

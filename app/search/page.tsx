@@ -4,7 +4,7 @@ type SP = { q?: string; cls?: string; zone?: string; shed?: string; mfr?: string
 export default async function Search({ searchParams: sp }: { searchParams: SP }) {
   const { classes, zones, mfrs } = await options();
   const q = sp.q?.trim();
-  const isNum = !!q && /^\d{1,5}$/.test(q);
+  const isNum = !!q && /^\d{1,8}$/.test(q);
   const text = q && !isNum ? await textMatches(q) : null;
   const sel = (name: string, label: string, val: string | undefined, opts: string[]) => <div><label htmlFor={`f-${name}`} className="label">{label}</label>
     <select id={`f-${name}`} name={name} defaultValue={val ?? ""} className="input"><option value="">All</option>{opts.map(o => <option key={o}>{o}</option>)}</select></div>;
@@ -15,6 +15,6 @@ export default async function Search({ searchParams: sp }: { searchParams: SP })
       <div><label htmlFor="f-shed" className="label">Shed code</label><input id="f-shed" name="shed" defaultValue={sp.shed} placeholder="e.g. TKD" className="input" /></div>
       <div className="sm:col-span-2 lg:col-span-6 flex gap-2"><button className="btn btn-primary">Apply filters</button><Link href="/search" className="btn">Clear</Link></div></form>
     {text && (text.classes.length > 0 || text.sheds.length > 0) && <p className="mb-3 text-sm chip-list"><span className="font-medium">Matches:</span>{text.classes.map(c => <Link key={c.slug} href={`/locomotives/${c.slug}`}>{c.code}</Link>)}{text.sheds.map(s => <Link key={s.code} href={`/sheds/${s.code}`}>{s.name}</Link>)}</p>}
-    {text && !text.classes.length && !text.sheds.length ? <p className="notice">No class or shed matches “{q}”. Try a locomotive number (1–5 digits) or a class like WAP-7.</p>
+    {text && !text.classes.length && !text.sheds.length ? <p className="notice">No class or shed matches “{q}”. Try a locomotive number (3–8 digits) or a class like WAP-7.</p>
       : (q && !isNum && !sp.cls && !sp.zone && !sp.shed && !sp.mfr) ? null : <ListedLocos base="/search" filters={{ q: isNum ? q : undefined, cls: sp.cls || undefined, zone: sp.zone || undefined, shed: sp.shed?.toUpperCase() || undefined, mfr: sp.mfr || undefined, page: Number(sp.page) || 1 }} />}</>;
 }

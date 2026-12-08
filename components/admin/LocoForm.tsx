@@ -16,12 +16,12 @@ export default function LocoForm({ mode, action, options, initial }: { mode: "cr
     {s.status === "success" && s.message && <p role="status" className="notice notice-ok">{s.message} Your submission is recorded in the activity history.</p>}
     <fieldset className="grid sm:grid-cols-2 gap-4"><legend className="text-base font-semibold text-slate-100 mb-2">Identification</legend>
       <div><label htmlFor="number" className="label">Locomotive number <span aria-hidden="true">*</span></label>
-        <input id="number" name="number" inputMode="numeric" maxLength={5} required readOnly={mode === "edit"} defaultValue={v("number")} className={`input ${mode === "edit" ? "bg-gray-100" : ""}`} {...aria("number")} />
-        <p className="hint">{mode === "edit" ? "The number identifies the record and cannot be changed here." : "Five digits, 10000–99999. Must be unique."}</p>{err("number")}</div>
-      {select("class_id", "Class", options.classes, true, o => o.code)}
+        <input id="number" name="number" inputMode="numeric" maxLength={8} required readOnly={mode === "edit"} defaultValue={v("number")} className={`input ${mode === "edit" ? "bg-gray-100" : ""}`} {...aria("number")} />
+        <p className="hint">{mode === "edit" ? "The number identifies the record and cannot be changed here." : "3 to 8 digits (100–99999999). Must be unique. To add a locomotive, fill in the number and at least one other detail."}</p>{err("number")}</div>
+      {select("class_id", "Class", options.classes, false, o => o.code)}
       {select("manufacturer_id", "Manufacturer / builder", options.manufacturers, false, o => o.name ? `${o.code}: ${o.name}` : o.code)}</fieldset>
     <fieldset className="grid sm:grid-cols-2 gap-4"><legend className="text-base font-semibold text-slate-100 mb-2">Allocation</legend>
-      {select("shed_id", "Shed", options.sheds, true, o => `${o.code}: ${o.name}`)}{select("zone_id", "Zone", options.zones, true, o => `${o.code}: ${o.name}`)}</fieldset>
+      {select("shed_id", "Shed", options.sheds, false, o => `${o.code}: ${o.name}`)}{select("zone_id", "Zone", options.zones, false, o => `${o.code}: ${o.name}`)}</fieldset>
     <fieldset className="grid sm:grid-cols-2 gap-4"><legend className="text-base font-semibold text-slate-100 mb-2">Equipment and status</legend>
       <div><label htmlFor="kavach_make" className="label">Kavach make</label><input id="kavach_make" name="kavach_make" maxLength={100} defaultValue={v("kavach_make")} className="input" {...aria("kavach_make")} />{err("kavach_make")}</div>
       <div><label htmlFor="service_status" className="label">Service status</label><input id="service_status" name="service_status" maxLength={100} defaultValue={v("service_status")} className="input" {...aria("service_status")} />{err("service_status")}</div></fieldset>
