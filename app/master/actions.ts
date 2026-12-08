@@ -258,6 +258,83 @@ export async function deleteAdminAccount(fd: FormData) {
 }
 
 // --------------------------------------------------
+// READ-ONLY ACCOUNTS ("User" and "Management"): see BIU and hardware, change nothing
+// --------------------------------------------------
+
+export async function createViewerAccount(fd: FormData) {
+  await requireMaster();
+
+  const username = String(fd.get("username") ?? "").trim();
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const password = String(fd.get("password") ?? "");
+  const accountType = String(fd.get("account_type") ?? "");
+
+  if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) redirect("/master/users?error=invalid_username");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) redirect("/master/users?error=invalid_email");
+  if (password.length < 12 || password.length > 128) redirect("/master/users?error=invalid_password");
+  if (accountType !== "user" && accountType !== "management") redirect("/master/users?error=invalid_type");
+
+  const service = createServiceSupabase();
+
+  const { data: existing, error: checkError } = await service.from("viewer_users").select("user_id").ilike("username", username).limit(1);
+  if (checkError) { console.error("Username check failed:", checkError); redirect("/master/users?error=database"); }
+  if (existing && existing.length > 0) redirect("/master/users?error=username_exists");
+
+  const { data, error } = await service.auth.admin.createUser({
+    email, password, email_confirm: true, user_metadata: { username, account_type: accountType },
+  });
+  if (error || !data.user) { console.error("Account creation failed:", error); redirect("/master/users?error=auth_creation"); }
+
+  const { error: roleError } = await service.from("viewer_users").insert({ user_id: data.user.id, username, account_type: accountType });
+  if (roleError) {
+    console.error("Read-only role assignment failed:", roleError);
+    await service.auth.admin.deleteUser(data.user.id);      // do not leave a sign-in account without a role
+    redirect("/master/users?error=role_assignment");
+  }
+
+  revalidatePath("/master/users");
+  redirect("/master/users?success=created");
+}
+
+/** The target must be a read-only account (never an Administrator or Master Admin). */
+async function loadTargetViewer(fd: FormData) {
+  const id = String(fd.get("user_id") ?? "").trim().toLowerCase();
+  if (!UUID.test(id)) redirect("/master/users?error=invalid_id");
+  const service = createServiceSupabase();
+  const { data, error } = await service.from("viewer_users").select("user_id").eq("user_id", id).maybeSingle();
+  if (error) { console.error("Account lookup failed:", error); redirect("/master/users?error=database"); }
+  if (!data) redirect("/master/users?error=not_found");
+  return { service, id };
+}
+
+export async function changeViewerPassword(fd: FormData) {
+  await requireMaster();
+  const password = String(fd.get("password") ?? "");
+  if (password.length < 12 || password.length > 128) redirect("/master/users?error=invalid_password");
+  const { service, id } = await loadTargetViewer(fd);
+  const { error } = await service.auth.admin.updateUserById(id, { password });
+  if (error) { console.error("Password change failed:", error); redirect("/master/users?error=password_failed"); }
+  revalidatePath("/master/users");
+  redirect("/master/users?success=password_changed");
+}
+
+export async function deleteViewerAccount(fd: FormData) {
+  await requireMaster();
+  const { service, id } = await loadTargetViewer(fd);
+  const { error: deleteError } = await service.auth.admin.deleteUser(id);     // also removes the role row (cascade)
+  if (deleteError) {
+    console.error("Account deletion failed, removing access instead:", deleteError);
+    const { error: roleError } = await service.from("viewer_users").delete().eq("user_id", id);
+    if (roleError) { console.error("Role removal failed:", roleError); redirect("/master/users?error=delete_failed"); }
+    await service.auth.admin.updateUserById(id, { ban_duration: "876000h" });
+    revalidatePath("/master/users");
+    redirect("/master/users?success=access_removed");
+  }
+  revalidatePath("/master/users");
+  redirect("/master/users?success=deleted");
+}
+
+// --------------------------------------------------
 // APPROVE / DECLINE CHANGE REQUESTS (restored)
 // --------------------------------------------------
 

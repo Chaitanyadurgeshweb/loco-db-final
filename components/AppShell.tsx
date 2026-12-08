@@ -13,7 +13,7 @@ const ADMIN: Item[] = [
   { label: "Dashboard", href: "/admin", exact: true }, { label: "Locomotives", href: "/admin/locos" }, { label: "Add locomotive", href: "/admin/locos/new" },
   { label: "Bulk upload", href: "/admin/bulk" }, { label: "View public site", href: "/", exact: true }, { label: "Master Administration login", href: "/master" }];
 const MASTER: Item[] = [
-  { label: "Approval Dashboard", href: "/master" }, { label: "Manage Administrators", href: "/master/admins" }, { label: "View Public Site", href: "/", exact: true }, { label: "Administration", href: "/admin" }];
+  { label: "Approval Dashboard", href: "/master" }, { label: "Manage Administrators", href: "/master/admins" }, { label: "Manage Users", href: "/master/users" }, { label: "View Public Site", href: "/", exact: true }, { label: "Administration", href: "/admin" }];
 
 const AREAS = {
   public: { label: "Reference", items: PUBLIC, primary: 4 },

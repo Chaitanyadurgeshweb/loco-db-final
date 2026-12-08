@@ -13,8 +13,11 @@ export async function login(_prev: FormState, fd: FormData): Promise<FormState> 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { status: "error", message: "Sign-in failed. Check your email and password.", values: { email } };
   const { data: ok } = await supabase.rpc("is_admin");              // authentication is not authorisation
-  if (ok !== true) { await supabase.auth.signOut(); return { status: "error", message: "This account is not authorised to use the administration area.", values: { email } }; }
-  redirect("/admin");
+  if (ok === true) redirect("/admin");
+  const { data: viewer } = await supabase.rpc("is_viewer");         // read-only "User" / "Management" accounts
+  if (viewer === true) redirect("/account");
+  await supabase.auth.signOut();
+  return { status: "error", message: "This account is not authorised to sign in here.", values: { email } };
 }
 
 export async function logout() {
