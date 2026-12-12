@@ -36,10 +36,31 @@ function lookup(list: Ref[], raw: string): string | null {
   return list.find(x => code(x.code) === c)?.code ?? list.find(x => x.name && x.name.trim().toLowerCase() === n)?.code ?? null;
 }
 
+/** Total uncompressed size declared inside an .xlsx (a zip file), read from its directory without unpacking. Catches "zip bombs". */
+function declaredUnzippedBytes(u8: Uint8Array): number | null {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) return null;
+  const count = dv.getUint16(eocd + 10, true); let off = dv.getUint32(eocd + 16, true), total = 0;
+  for (let n = 0; n < count; n++) {
+    if (off + 46 > u8.length || dv.getUint32(off, true) !== 0x02014b50) return null;
+    total += dv.getUint32(off + 24, true);
+    off += 46 + dv.getUint16(off + 28, true) + dv.getUint16(off + 30, true) + dv.getUint16(off + 32, true);
+  }
+  return total;
+}
+const MAX_UNZIPPED_BYTES = 60 * 1024 * 1024;
+
 export async function analyse(sb: SupabaseClient, buf: ArrayBuffer): Promise<Analysis> {
   let rows: unknown[][];
+  const u8 = new Uint8Array(buf);
+  if (u8[0] === 0x50 && u8[1] === 0x4b) {            // "PK" = .xlsx (zip)
+    const size = declaredUnzippedBytes(u8);
+    if (size === null || size > MAX_UNZIPPED_BYTES) return { ok: false, message: "This file is too large once unpacked, or is not a valid Excel workbook." };
+  }
   try {
-    const wb = XLSX.read(buf, { type: "array", cellDates: false, cellFormula: false, cellHTML: false });
+    const wb = XLSX.read(buf, { type: "array", cellDates: false, cellFormula: false, cellHTML: false, cellStyles: false, bookVBA: false, sheetRows: MAX_ROWS + 5 });
     const ws = wb.Sheets[wb.SheetNames[0]]; if (!ws) return { ok: false, message: "The workbook has no sheets." };
     rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: true, defval: null, blankrows: false });
   } catch { return { ok: false, message: "The file could not be read as an Excel workbook (.xlsx or .xls)." }; }
