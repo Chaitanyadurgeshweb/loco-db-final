@@ -6,9 +6,13 @@ const PAGE = 50;
 const stamp = (v: string | null) => (v ? new Date(v).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "medium" }) + " IST" : "—");
 const Diff = ({ k, a, b }: { k: Parameters<typeof show>[0]; a: any; b: any }) => <><span className="diff-old">{show(k, a)}</span> <span aria-hidden="true">→</span> <span className="diff-new">{show(k, b)}</span></>;
 
-export default async function RequestPreview({ params, searchParams }: { params: { id: string }; searchParams: { action?: string; page?: string } }) {
+export default async function RequestPreview(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ action?: string; page?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   if (!/^\d{1,9}$/.test(params.id)) notFound();
-  const { supabase: sb, user } = await requireMaster(); const id = Number(params.id);
+  const { supabase: sb, user } = await requireMaster();const id = Number(params.id);
   const [{ data: r, error }, { data: audit }] = await Promise.all([sb.from("change_requests").select("*").eq("id", id).maybeSingle(),
     sb.from("audit_log").select("id,event,actor_email,detail,at").eq("request_id", id).order("at")]);
   if (error) return <p role="alert" className="notice notice-error">Could not load this request.</p>;

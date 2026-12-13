@@ -3,7 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 /** Returns the signed-in user only if the Auth server verifies the session AND the database says they are an admin (public.is_admin()). */
 export async function getAdmin() {
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data: { user }, error } = await supabase.auth.getUser();   // verified with Supabase Auth, not just decoded from the cookie
   if (error || !user) return null;
   const { data: ok, error: e2 } = await supabase.rpc("is_admin");

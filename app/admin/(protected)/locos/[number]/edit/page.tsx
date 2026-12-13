@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation"; import { requireAdmin } from "@/lib/auth"; import { formOptions } from "@/lib/admin-data"; import PageHeader from "@/components/PageHeader";
 import LocoForm from "@/components/admin/LocoForm"; import { ArchivedBadge } from "@/components/Badge"; import { formatDate } from "@/lib/format"; import { updateLoco } from "../../actions"; import Discussion from "@/components/admin/Discussion";
 export const metadata = { title: "Edit locomotive" };
-export default async function EditLoco({ params }: { params: { number: string } }) {
+export default async function EditLoco(props: { params: Promise<{ number: string }> }) {
+  const params = await props.params;
   if (!/^\d{3,8}$/.test(params.number)) notFound();
   const { supabase } = await requireAdmin();
   const [options, { data: r, error }] = await Promise.all([formOptions(supabase),

@@ -39,7 +39,7 @@ export async function masterLogin(
     };
   }
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
 
   const { error } = await supabase.auth.signInWithPassword({
     email,
@@ -75,7 +75,7 @@ export async function masterLogin(
 // --------------------------------------------------
 
 export async function signOutMaster() {
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
 
   await supabase.auth.signOut();
 

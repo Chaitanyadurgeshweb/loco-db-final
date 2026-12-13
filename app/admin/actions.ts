@@ -9,7 +9,7 @@ export async function login(_prev: FormState, fd: FormData): Promise<FormState> 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fieldErrors.email = "Enter a valid email address.";
   if (!password || password.length > 200) fieldErrors.password = "Enter your password.";
   if (Object.keys(fieldErrors).length) return { status: "error", fieldErrors, values: { email } };
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { status: "error", message: "Sign-in failed. Check your email and password.", values: { email } };
   const { data: ok } = await supabase.rpc("is_admin");              // authentication is not authorisation
@@ -21,7 +21,7 @@ export async function login(_prev: FormState, fd: FormData): Promise<FormState> 
 }
 
 export async function logout() {
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   await supabase.auth.signOut();
   redirect("/admin/login");
 }

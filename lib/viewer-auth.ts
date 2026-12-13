@@ -4,7 +4,7 @@ export const ACCOUNT_TYPE_LABEL: Record<string, string> = { user: "User", manage
 
 /** The signed-in read-only account (type "user" or "management"), or null. Never true for Administrators or Master Admins. */
 export async function getViewer() {
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
   const { data: ok } = await supabase.rpc("is_viewer");

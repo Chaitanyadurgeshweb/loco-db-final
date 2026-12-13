@@ -1,6 +1,13 @@
 import { notFound } from "next/navigation"; import { db } from "@/lib/db"; import ListedLocos from "@/components/ListedLocos"; import PageHeader from "@/components/PageHeader"; import { na } from "@/lib/format";
-export async function generateMetadata({ params }: { params: { slug: string } }) { return { title: `Class ${params.slug.toUpperCase()}` }; }
-export default async function ClassPage({ params, searchParams }: { params: { slug: string }; searchParams: { page?: string } }) {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
+  return { title: `Class ${params.slug.toUpperCase()}` };
+}
+export default async function ClassPage(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { data: c } = await db.from("loco_classes").select("code,traction,gauge,service_type,overview,history,specs").eq("slug", params.slug).maybeSingle();
   if (!c) notFound();
   const specs = Object.entries((c.specs ?? {}) as Record<string, unknown>);

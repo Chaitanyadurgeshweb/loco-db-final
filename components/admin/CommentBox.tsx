@@ -1,7 +1,7 @@
 "use client";
-import { useFormState } from "react-dom"; import type { FormState } from "@/lib/loco-schema"; import { addComment } from "@/app/admin/(protected)/locos/comment-actions"; import SubmitButton from "./SubmitButton";
+import { useActionState } from "react"; import type { FormState } from "@/lib/loco-schema"; import { addComment } from "@/app/admin/(protected)/locos/comment-actions"; import SubmitButton from "./SubmitButton";
 export default function CommentBox({ number }: { number: number }) {
-  const [s, action] = useFormState<FormState, FormData>(addComment, { status: "idle" });
+  const [s, action] = useActionState<FormState, FormData>(addComment, { status: "idle" });
   return <form action={action} className="space-y-2 max-w-2xl" key={s.status === "success" ? Date.now() : "f"}>
     <input type="hidden" name="number" value={number} />
     <label htmlFor="comment" className="label">Add a comment</label>

@@ -2,7 +2,8 @@ import { redirect } from "next/navigation"; import AuthShell from "@/components/
 import { getMaster, safeNext } from "@/lib/master-auth"; import { masterLogin } from "../actions";
 export const metadata = { title: "Master Admin sign-in", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
-export default async function MasterLogin({ searchParams }: { searchParams: { reason?: string; next?: string } }) {
+export default async function MasterLogin(props: { searchParams: Promise<{ reason?: string; next?: string }> }) {
+  const searchParams = await props.searchParams;
   const next = safeNext(searchParams.next);
   if (await getMaster()) redirect(next);
   return <AuthShell variant="master">

@@ -33,5 +33,6 @@ module.exports = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   // Bulk upload sends an Excel file (max 4 MB, enforced in code) through a server action.
-  experimental: { serverActions: { bodySizeLimit: "5mb" }, serverComponentsExternalPackages: ["nodemailer"] },
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  serverExternalPackages: ["nodemailer"],
 };

@@ -6,10 +6,10 @@ import { ACCOUNT_TYPE_LABEL } from "@/lib/viewer-auth";
 export const dynamic = "force-dynamic";
 
 type Props = {
-  searchParams: {
+  searchParams: Promise<{
     success?: string;
     error?: string;
-  };
+  }>;
 };
 
 const errors: Record<string, string> = {
@@ -34,9 +34,8 @@ const successes: Record<string, string> = {
   access_removed: "Account access removed. The account can no longer sign in.",
 };
 
-export default async function UserManagementPage({
-  searchParams,
-}: Props) {
+export default async function UserManagementPage(props: Props) {
+  const searchParams = await props.searchParams;
   await requireMaster();
 
   const supabase = createServiceSupabase();

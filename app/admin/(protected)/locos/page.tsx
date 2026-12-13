@@ -2,7 +2,8 @@ import Link from "next/link"; import { requireAdmin } from "@/lib/auth"; import 
 import PageHeader from "@/components/PageHeader"; import Pager from "@/components/Pager"; import { VerificationBadge, ArchivedBadge } from "@/components/Badge"; import { formatDate } from "@/lib/format";
 export const metadata = { title: "Manage locomotives" };
 type SP = { q?: string; cls?: string; zone?: string; shed?: string; mfr?: string; state?: string; page?: string };
-export default async function AdminLocos({ searchParams: sp }: { searchParams: SP }) {
+export default async function AdminLocos(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireAdmin();
   const o = await formOptions(supabase);
   const state: "active" | "archived" | undefined = sp.state === "active" || sp.state === "archived" ? sp.state : undefined;

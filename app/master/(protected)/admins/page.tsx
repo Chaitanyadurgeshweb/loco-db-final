@@ -5,10 +5,10 @@ import { createAdminAccount, changeAdminPassword, deleteAdminAccount } from "@/a
 export const dynamic = "force-dynamic";
 
 type Props = {
-  searchParams: {
+  searchParams: Promise<{
     success?: string;
     error?: string;
-  };
+  }>;
 };
 
 const errors: Record<string, string> = {
@@ -34,9 +34,8 @@ const successes: Record<string, string> = {
   access_removed: "Administrator access removed. The account is kept because it has request history, but it can no longer sign in.",
 };
 
-export default async function AdminManagementPage({
-  searchParams,
-}: Props) {
+export default async function AdminManagementPage(props: Props) {
+  const searchParams = await props.searchParams;
   await requireMaster();
 
   const supabase = createServiceSupabase();

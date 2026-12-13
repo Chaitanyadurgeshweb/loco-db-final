@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react"; import { useFormState } from "react-dom";
+import { useState } from "react"; import { useActionState } from "react";
 import type { FormState } from "@/lib/loco-schema"; import SubmitButton from "@/components/admin/SubmitButton";
 export default function AuthForm({ action, variant, next }: { action: (s: FormState, f: FormData) => Promise<FormState>; variant: "admin" | "master"; next?: string }) {
-  const [s, formAction] = useFormState<FormState, FormData>(action, { status: "idle" });
+  const [s, formAction] = useActionState<FormState, FormData>(action, { status: "idle" });
   const [show, setShow] = useState(false);
   const fe = s.fieldErrors ?? {}, master = variant === "master";
   return <form action={formAction} noValidate className="space-y-4 w-full max-w-sm">

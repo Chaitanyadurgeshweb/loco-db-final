@@ -3,7 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 /** Signed-in user only if Auth verifies the session AND the database says they are a Master Admin (public.is_master_admin()). */
 export async function getMaster() {
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
   const { data: ok, error: e2 } = await supabase.rpc("is_master_admin");

@@ -1,10 +1,10 @@
 "use client";
-import Link from "next/link"; import { useFormState } from "react-dom";
+import Link from "next/link"; import { useActionState } from "react";
 import type { FormState } from "@/lib/loco-schema"; import { VERIFICATION } from "@/lib/loco-schema"; import { VERIFICATION_LABEL } from "@/lib/format"; import SubmitButton from "./SubmitButton";
 type Opt = { id: number; code: string; name?: string | null };
 export type FormOptions = { classes: Opt[]; sheds: Opt[]; zones: Opt[]; manufacturers: Opt[]; biuOptions: string[]; hardwareOptions: string[] };
 export default function LocoForm({ mode, action, options, initial }: { mode: "create" | "edit"; action: (s: FormState, f: FormData) => Promise<FormState>; options: FormOptions; initial: Record<string, string> }) {
-  const [s, formAction] = useFormState<FormState, FormData>(action, { status: "idle" });
+  const [s, formAction] = useActionState<FormState, FormData>(action, { status: "idle" });
   const v = (k: string) => s.values?.[k] ?? initial[k] ?? "";
   const fe = s.fieldErrors ?? {};
   const err = (k: string) => fe[k] ? <p id={`${k}-err`} className="field-error">{fe[k]}</p> : null;

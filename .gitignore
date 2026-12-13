@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# build output
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+
+# local tools and logs
+.vercel/
+.DS_Store
+npm-debug.log*

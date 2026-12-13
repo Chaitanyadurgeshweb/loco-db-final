@@ -1,8 +1,12 @@
 import Link from "next/link"; import { notFound } from "next/navigation"; import { db } from "@/lib/db";
 import PageHeader from "@/components/PageHeader"; import RestrictedInfo from "@/components/RestrictedInfo"; import { VerificationBadge } from "@/components/Badge"; import { na, formatDate } from "@/lib/format";
 export const revalidate = 300; // public page cached for 5 minutes; staff-only data loads separately in <RestrictedInfo>
-export async function generateMetadata({ params }: { params: { number: string } }) { return { title: `Loco ${params.number}` }; }
-export default async function Loco({ params }: { params: { number: string } }) {
+export async function generateMetadata(props: { params: Promise<{ number: string }> }) {
+  const params = await props.params;
+  return { title: `Loco ${params.number}` };
+}
+export default async function Loco(props: { params: Promise<{ number: string }> }) {
+  const params = await props.params;
   if (!/^\d{3,8}$/.test(params.number)) notFound();
   const { data: l } = await db.from("locomotives").select("number,kavach_make,service_status,verification,last_verified,loco_classes(code,slug),sheds(code,name,location),zones(code,name),manufacturers(code)").eq("number", Number(params.number)).maybeSingle();
   if (!l) notFound();

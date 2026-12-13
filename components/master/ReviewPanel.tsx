@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react"; import { useFormState } from "react-dom"; import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react"; import { useActionState } from "react"; import { useRouter } from "next/navigation";
 import type { FormState } from "@/lib/loco-schema"; import { reviewRequest } from "@/app/master/actions"; import SubmitButton from "@/components/admin/SubmitButton";
 export default function ReviewPanel({ id, initial, blocked }: { id: number; initial?: "approve" | "decline"; blocked?: string }) {
-  const [s, action] = useFormState<FormState, FormData>(reviewRequest, { status: "idle" });
+  const [s, action] = useActionState<FormState, FormData>(reviewRequest, { status: "idle" });
   const [mode, setMode] = useState<"approve" | "decline" | null>(null);
   const ref = useRef<HTMLDialogElement>(null), router = useRouter();
   useEffect(() => { if (initial && !blocked) setMode(initial); }, [initial, blocked]);

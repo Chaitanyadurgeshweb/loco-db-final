@@ -1,7 +1,8 @@
 import Link from "next/link"; import { options, textMatches } from "@/lib/db"; import ListedLocos from "@/components/ListedLocos"; import PageHeader from "@/components/PageHeader";
 export const metadata = { title: "Search locomotives" };
 type SP = { q?: string; cls?: string; zone?: string; shed?: string; mfr?: string; page?: string };
-export default async function Search({ searchParams: sp }: { searchParams: SP }) {
+export default async function Search(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { classes, zones, mfrs } = await options();
   const q = sp.q?.trim();
   const isNum = !!q && /^\d{1,8}$/.test(q);

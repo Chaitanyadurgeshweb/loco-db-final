@@ -5,14 +5,15 @@ const PAGE = 20;
 type Search = { q?: string; status?: string; type?: string; page?: string };
 const stamp = (v: string) => new Date(v).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
-export default async function MasterDashboard({ searchParams }: { searchParams: Search }) {
+export default async function MasterDashboard(props: { searchParams: Promise<Search> }) {
+  const searchParams = await props.searchParams;
   const { supabase: sb } = await requireMaster();
   const status = ["pending", "approved", "declined"].includes(searchParams.status ?? "") ? searchParams.status : undefined;
   const type = ["add", "edit", "bulk_upload"].includes(searchParams.type ?? "") ? searchParams.type : undefined;
   const page = Math.max(1, Number(searchParams.page) || 1), digits = (searchParams.q ?? "").replace(/\D/g, "").slice(0, 9);
   const count = (f?: (q: any) => any) => { const q = sb.from("change_requests").select("id", { count: "exact", head: true }); return (f ? f(q) : q).then((r: any) => r.count as number | null); };
   let list = sb.from("change_requests").select("id,request_type,status,submitted_by_email,submitted_at,locomotive_numbers", { count: "exact" });
-  if (status) list = list.eq("status", status); if (type) list = list.eq("request_type", type);
+  if (status) list = list.eq("status", status);if (type) list = list.eq("request_type", type);
   if (digits) list = /^\d{3,8}$/.test(digits) && Number(digits) >= 100 ? list.or(`id.eq.${Number(digits)},locomotive_numbers.cs.{${Number(digits)}}`) : list.eq("id", Number(digits));
   const [total, approved, pending, declined, adds, edits, bulks, res] = await Promise.all([count(), count(q => q.eq("status", "approved")), count(q => q.eq("status", "pending")), count(q => q.eq("status", "declined")),
     count(q => q.eq("request_type", "add")), count(q => q.eq("request_type", "edit")), count(q => q.eq("request_type", "bulk_upload")),
