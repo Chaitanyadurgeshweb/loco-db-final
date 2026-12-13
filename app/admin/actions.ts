@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/loco-schema";
+import { allowLoginAttempt, TOO_MANY_ATTEMPTS } from "@/lib/rate-limit";
 
 export async function login(_prev: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase(), password = String(fd.get("password") ?? "");
@@ -9,6 +10,7 @@ export async function login(_prev: FormState, fd: FormData): Promise<FormState> 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fieldErrors.email = "Enter a valid email address.";
   if (!password || password.length > 200) fieldErrors.password = "Enter your password.";
   if (Object.keys(fieldErrors).length) return { status: "error", fieldErrors, values: { email } };
+  if (!(await allowLoginAttempt("admin", email))) return { status: "error", message: TOO_MANY_ATTEMPTS, values: { email } };
   const supabase = await createServerSupabase();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { status: "error", message: "Sign-in failed. Check your email and password.", values: { email } };

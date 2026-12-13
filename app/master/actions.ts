@@ -1,6 +1,7 @@
 
 "use server";
 
+import { allowLoginAttempt, TOO_MANY_ATTEMPTS } from "@/lib/rate-limit";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -37,6 +38,10 @@ export async function masterLogin(
       fieldErrors,
       values: { email },
     };
+  }
+
+  if (!(await allowLoginAttempt("master", email))) {
+    return { status: "error", message: TOO_MANY_ATTEMPTS, values: { email } };
   }
 
   const supabase = await createServerSupabase();
