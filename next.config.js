@@ -33,6 +33,10 @@ module.exports = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   // Bulk upload sends an Excel file (max 4 MB, enforced in code) through a server action.
-  experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "5mb" },
+    // Next.js 15 stopped remembering visited pages in the browser; this restores 30 s (live pages) / 5 min (cached pages), so clicking around feels instant.
+    staleTimes: { dynamic: 30, static: 300 },
+  },
   serverExternalPackages: ["nodemailer"],
 };

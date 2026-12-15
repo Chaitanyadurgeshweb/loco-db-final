@@ -3,7 +3,7 @@
 
 import { allowLoginAttempt, TOO_MANY_ATTEMPTS } from "@/lib/rate-limit";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createServiceSupabase } from "@/lib/supabase/service";
@@ -352,6 +352,7 @@ export async function reviewRequest(_prev: FormState, fd: FormData): Promise<For
   if (decision === "decline" && reason.length < 3) return { status: "error", message: "Enter a reason for declining.", fieldErrors: { reason: "A reason is required." }, values: { reason } };
   const { data, error } = await supabase.rpc("review_change_request", { p_id: id, p_decision: decision, p_reason: decision === "decline" ? reason : null });
   revalidatePath("/master"); revalidatePath(`/master/requests/${id}`);
+  revalidateTag("locos"); revalidatePath("/", "layout");   // approved data shows on the public pages straight away
   if (error) {
     console.error("review_change_request", error.code, error.message);
     const m = error.message ?? "";
